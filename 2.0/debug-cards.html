@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Card Debug</title>
+  <style>
+    body { font-family: system-ui; padding: 20px; max-width: 600px; margin: 0 auto; }
+    pre { background: #f5f5f5; padding: 12px; overflow-x: auto; }
+    h2 { margin-top: 24px; }
+    .ok { color: green; }
+    .warn { color: orange; }
+    .err { color: red; }
+  </style>
+</head>
+<body>
+  <h1>礼物游戏机 - 卡牌调试</h1>
+  <p>在 <a href="http://localhost:5174/" target="_blank">http://localhost:5174/</a> 打开应用，进入「卡牌集」页面后，再打开此调试页面（同一域名下）并点击下方按钮。</p>
+  <p><strong>注意：</strong> 必须在 localhost:5174 已打开应用并进入卡牌集后，localStorage 才有数据。</p>
+
+  <h2>1. 检查 localStorage 数据</h2>
+  <button onclick="runChecks()">运行检查</button>
+  <pre id="output">点击按钮运行...</pre>
+
+  <script>
+    function runChecks() {
+      const out = document.getElementById('output');
+      const results = [];
+
+      // 1. Cards count
+      const cardsRaw = localStorage.getItem('giftExchange_cards');
+      const cards = cardsRaw ? JSON.parse(cardsRaw) : null;
+      const cardsLength = Array.isArray(cards) ? cards.length : 0;
+      results.push('=== localStorage 数据 ===');
+      results.push('giftExchange_cards 数量: ' + cardsLength + (cardsLength === 0 ? ' (可能为空或未初始化)' : ''));
+
+      // 2. Current person
+      const currentPerson = localStorage.getItem('giftExchange_currentPerson');
+      results.push('giftExchange_currentPerson: ' + (currentPerson || '(空，默认 p1)'));
+
+      // 3. Person ID 匹配检查
+      if (Array.isArray(cards) && cards.length > 0) {
+        const personIds = [...new Set(cards.map(c => c.personId))];
+        results.push('');
+        results.push('=== 卡牌 personId 分布 ===');
+        results.push('卡牌中的 personId 列表: ' + personIds.join(', '));
+        const effectivePerson = currentPerson || 'p1';
+        const matchCount = cards.filter(c => c.personId === effectivePerson).length;
+        results.push('当前人物(' + effectivePerson + ')匹配的卡牌数: ' + matchCount);
+        if (matchCount === 0 && cardsLength > 0) {
+          results.push('');
+          results.push('⚠️ 可能原因: 当前人物 ID 与卡牌的 personId 不匹配！');
+          results.push('   所有卡牌属于: ' + personIds.join(', '));
+          results.push('   当前选中人物: ' + effectivePerson);
+        }
+      }
+
+      // 4. 卡牌样例
+      if (Array.isArray(cards) && cards.length > 0) {
+        results.push('');
+        results.push('=== 前 2 张卡牌样例 ===');
+        cards.slice(0, 2).forEach((c, i) => {
+          results.push('卡牌' + (i+1) + ': id=' + c.id + ', personId=' + c.personId + ', title=' + (c.title || '') + ', group=' + (c.group || ''));
+        });
+      }
+
+      out.textContent = results.join('\n');
+    }
+  </script>
+</body>
+</html>

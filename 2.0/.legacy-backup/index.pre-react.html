@@ -1,0 +1,2215 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gift Exchange — For Us</title>
+    <meta name="description" content="An elegant gift exchange experience for two.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Montserrat:wght@300;400;500;600&display=swap"
+        rel="stylesheet">
+    <style>
+        /* ═══════════════════════════════════════════
+           DESIGN TOKENS
+           ═══════════════════════════════════════════ */
+        :root {
+            --camel: #C19A6B;
+            --camel-light: #D4B896;
+            --camel-dark: #A07D56;
+            --sand: #F5F0EA;
+            --sand-warm: #EDE5DA;
+            --oatmeal: #E8DFD3;
+            --espresso: #3B2A1A;
+            --espresso-soft: rgba(59, 42, 26, 0.7);
+            --gold: #B8860B;
+            --gold-light: #D4AB34;
+            --gold-glow: rgba(184, 134, 11, 0.25);
+            --gold-glow-strong: rgba(184, 134, 11, 0.45);
+            --cream: #FFFDF9;
+            --warm-white: #FFF8F0;
+            --shadow-soft: rgba(59, 42, 26, 0.08);
+            --shadow-medium: rgba(59, 42, 26, 0.15);
+            --shadow-deep: rgba(59, 42, 26, 0.25);
+
+            --font-display: 'Playfair Display', Georgia, 'Times New Roman', serif;
+            --font-ui: 'Montserrat', 'Segoe UI', system-ui, sans-serif;
+
+            --ease-out-luxe: cubic-bezier(0.34, 1.56, 0.64, 1);
+            --ease-smooth: cubic-bezier(0.4, 0, 0.2, 1);
+            --ease-glide: cubic-bezier(0.22, 0.61, 0.36, 1);
+        }
+
+        /* ═══════════════════════════════════════════
+           RESET & BASE
+           ═══════════════════════════════════════════ */
+        *,
+        *::before,
+        *::after {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: var(--font-ui);
+            color: var(--espresso);
+            background: var(--espresso);
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        #app {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* ═══════════════════════════════════════════
+           SCENES
+           ═══════════════════════════════════════════ */
+        .scene {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.6s var(--ease-smooth);
+        }
+
+        .scene.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        /* ═══════════════════════════════════════════
+           HOME SCENE — THE GAME BOARD
+           ═══════════════════════════════════════════ */
+        #home-scene {
+            background: var(--sand);
+            background-image:
+                radial-gradient(ellipse at 30% 20%, rgba(193, 154, 107, 0.12) 0%, transparent 60%),
+                radial-gradient(ellipse at 70% 80%, rgba(193, 154, 107, 0.08) 0%, transparent 50%);
+        }
+
+        /* Paper / Fabric texture overlay */
+        .texture-overlay {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 1;
+            opacity: 0.35;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.4'/%3E%3C/svg%3E");
+            background-size: 200px 200px;
+            mix-blend-mode: multiply;
+        }
+
+        /* Subtle linen-weave pattern */
+        .texture-overlay::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-image:
+                linear-gradient(0deg, transparent 49.5%, rgba(193, 154, 107, 0.04) 49.5%, rgba(193, 154, 107, 0.04) 50.5%, transparent 50.5%),
+                linear-gradient(90deg, transparent 49.5%, rgba(193, 154, 107, 0.04) 49.5%, rgba(193, 154, 107, 0.04) 50.5%, transparent 50.5%);
+            background-size: 8px 8px;
+        }
+
+        /* Vignette edge */
+        .vignette {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 2;
+            background: radial-gradient(ellipse at center, transparent 50%, rgba(59, 42, 26, 0.08) 100%);
+        }
+
+        /* ═══════════════════════════════════════════
+           BRAND TITLE
+           ═══════════════════════════════════════════ */
+        .brand-title {
+            font-family: var(--font-display);
+            font-weight: 400;
+            font-size: clamp(1.8rem, 4vw, 3.2rem);
+            color: var(--espresso);
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            position: relative;
+            z-index: 10;
+            margin-bottom: 6vh;
+            opacity: 0;
+            animation: fadeInDown 1.2s var(--ease-glide) 0.3s forwards;
+        }
+
+        .brand-title span {
+            display: block;
+            font-family: var(--font-ui);
+            font-weight: 300;
+            font-size: 0.35em;
+            letter-spacing: 0.4em;
+            color: var(--camel);
+            margin-top: 0.5em;
+        }
+
+        /* ═══════════════════════════════════════════
+           TILES CONTAINER
+           ═══════════════════════════════════════════ */
+        .tiles-container {
+            display: flex;
+            gap: clamp(24px, 4vw, 56px);
+            position: relative;
+            z-index: 10;
+            perspective: 800px;
+        }
+
+        /* ═══════════════════════════════════════════
+           INDIVIDUAL TILE — "Wooden Game Piece"
+           ═══════════════════════════════════════════ */
+        .tile {
+            width: clamp(130px, 18vw, 200px);
+            height: clamp(150px, 20vw, 230px);
+            background:
+                linear-gradient(145deg, var(--warm-white) 0%, var(--oatmeal) 50%, var(--sand-warm) 100%);
+            border-radius: 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            cursor: pointer;
+            position: relative;
+            user-select: none;
+            transition:
+                transform 0.5s var(--ease-out-luxe),
+                box-shadow 0.5s var(--ease-smooth);
+            box-shadow:
+                0 4px 8px var(--shadow-soft),
+                0 8px 24px var(--shadow-medium),
+                0 16px 48px var(--shadow-soft),
+                inset 0 1px 0 rgba(255, 255, 255, 0.6),
+                inset 0 -2px 4px rgba(59, 42, 26, 0.05);
+            animation: float 6s ease-in-out infinite, tileEnter 0.8s var(--ease-glide) backwards;
+            overflow: hidden;
+        }
+
+        /* Wood-grain texture on tile */
+        .tile::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 16px;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.02 0.3' numOctaves='3' seed='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)' opacity='0.08'/%3E%3C/svg%3E");
+            background-size: cover;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Subtle border / bevel */
+        .tile::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 16px;
+            border: 1.5px solid rgba(193, 154, 107, 0.25);
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .tile:nth-child(1) {
+            animation-delay: 0s, 0.5s;
+        }
+
+        .tile:nth-child(2) {
+            animation-delay: 2s, 0.7s;
+        }
+
+        .tile:nth-child(3) {
+            animation-delay: 4s, 0.9s;
+        }
+
+        /* HOVER — Levitate + Gold Glow */
+        .tile:hover {
+            transform: translateY(-14px) scale(1.03);
+            box-shadow:
+                0 8px 16px var(--shadow-medium),
+                0 20px 60px var(--shadow-deep),
+                0 0 40px var(--gold-glow),
+                0 0 80px var(--gold-glow-strong),
+                inset 0 1px 0 rgba(255, 255, 255, 0.8),
+                inset 0 -2px 4px rgba(59, 42, 26, 0.05);
+        }
+
+        .tile:hover .tile-icon {
+            transform: scale(1.12);
+            filter: drop-shadow(0 0 12px var(--gold-glow-strong));
+        }
+
+        .tile:hover .tile-label {
+            color: var(--camel-dark);
+        }
+
+        /* ACTIVE — Press down */
+        .tile:active {
+            transform: translateY(-6px) scale(0.98);
+            transition-duration: 0.15s;
+        }
+
+        /* ═══════════════════════════════════════════
+           TILE ICON
+           ═══════════════════════════════════════════ */
+        .tile-icon {
+            position: relative;
+            z-index: 2;
+            width: 64px;
+            height: 64px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.5s var(--ease-out-luxe), filter 0.5s var(--ease-smooth);
+        }
+
+        .tile-icon svg {
+            width: 100%;
+            height: 100%;
+        }
+
+        /* ═══════════════════════════════════════════
+           TILE LABEL
+           ═══════════════════════════════════════════ */
+        .tile-label {
+            font-family: var(--font-display);
+            font-weight: 600;
+            font-size: clamp(0.85rem, 1.3vw, 1.1rem);
+            color: var(--espresso);
+            letter-spacing: 0.08em;
+            position: relative;
+            z-index: 2;
+            transition: color 0.4s var(--ease-smooth);
+        }
+
+        /* ═══════════════════════════════════════════
+           MASCOT — PLUSH PUPPY
+           ═══════════════════════════════════════════ */
+        #mascot {
+            position: absolute;
+            bottom: clamp(20px, 4vh, 50px);
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+            width: clamp(80px, 10vw, 120px);
+            height: clamp(80px, 10vw, 120px);
+            cursor: pointer;
+            transition: filter 0.4s var(--ease-smooth);
+            opacity: 0;
+            animation: mascotEnter 1s var(--ease-glide) 1.2s forwards;
+        }
+
+        #mascot:hover {
+            filter: drop-shadow(0 4px 12px var(--gold-glow-strong));
+        }
+
+        #mascot:hover .puppy-body {
+            animation: puppyWag 0.4s ease-in-out 3;
+        }
+
+        .puppy-svg {
+            width: 100%;
+            height: 100%;
+        }
+
+        /* ═══════════════════════════════════════════
+           TRANSITION OVERLAY
+           ═══════════════════════════════════════════ */
+        #transition-overlay {
+            position: fixed;
+            inset: 0;
+            background: var(--espresso);
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.8s var(--ease-smooth);
+        }
+
+        #transition-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        /* ═══════════════════════════════════════════
+           PLACEHOLDER SCENES
+           ═══════════════════════════════════════════ */
+        .scene-placeholder {
+            font-family: var(--font-display);
+            font-size: 2rem;
+            color: var(--cream);
+            letter-spacing: 0.1em;
+        }
+
+        .scene-placeholder .back-btn {
+            display: inline-block;
+            margin-top: 2rem;
+            font-family: var(--font-ui);
+            font-size: 0.9rem;
+            font-weight: 400;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            color: var(--camel-light);
+            background: none;
+            border: 1.5px solid var(--camel);
+            padding: 12px 32px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.4s var(--ease-smooth);
+        }
+
+        .scene-placeholder .back-btn:hover {
+            background: var(--camel);
+            color: var(--cream);
+        }
+
+        #surprise-box-scene,
+        #party-scene {
+            background: var(--espresso);
+        }
+
+        /* ═══════════════════════════════════════════
+           ANIMATIONS
+           ═══════════════════════════════════════════ */
+        @keyframes float {
+
+            0%,
+            100% {
+                transform: translateY(0);
+            }
+
+            50% {
+                transform: translateY(-10px);
+            }
+        }
+
+        @keyframes tileEnter {
+            from {
+                opacity: 0;
+                transform: translateY(40px) scale(0.9);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes mascotEnter {
+            from {
+                opacity: 0;
+                transform: translateX(-50%) translateY(30px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateX(-50%) translateY(0);
+            }
+        }
+
+        @keyframes puppyWag {
+
+            0%,
+            100% {
+                transform: rotate(0deg);
+            }
+
+            25% {
+                transform: rotate(5deg);
+            }
+
+            75% {
+                transform: rotate(-5deg);
+            }
+        }
+
+        /* Pulse ring on mascot */
+        @keyframes pulseRing {
+            0% {
+                transform: translate(-50%, -50%) scale(0.8);
+                opacity: 0.6;
+            }
+
+            100% {
+                transform: translate(-50%, -50%) scale(1.6);
+                opacity: 0;
+            }
+        }
+
+        .mascot-pulse {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 2px solid var(--gold);
+            animation: pulseRing 2.5s ease-out infinite;
+            pointer-events: none;
+        }
+
+        /* ═══════════════════════════════════════════
+           AMBIENT PARTICLES (optional flourish)
+           ═══════════════════════════════════════════ */
+        .particle {
+            position: absolute;
+            width: 3px;
+            height: 3px;
+            background: var(--camel-light);
+            border-radius: 50%;
+            opacity: 0;
+            pointer-events: none;
+            z-index: 5;
+            animation: particleDrift 8s linear infinite;
+        }
+
+        @keyframes particleDrift {
+            0% {
+                opacity: 0;
+                transform: translateY(0) scale(0.5);
+            }
+
+            20% {
+                opacity: 0.4;
+            }
+
+            80% {
+                opacity: 0.2;
+            }
+
+            100% {
+                opacity: 0;
+                transform: translateY(-100vh) scale(1);
+            }
+        }
+
+        /* ═══════════════════════════════════════════
+           CARD DECK SCENE
+           ═══════════════════════════════════════════ */
+        #card-deck-scene {
+            background: var(--sand);
+            background-image:
+                radial-gradient(ellipse at 20% 30%, rgba(193, 154, 107, 0.1) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 70%, rgba(193, 154, 107, 0.06) 0%, transparent 50%);
+            padding: clamp(16px, 3vh, 32px) clamp(16px, 3vw, 40px);
+            justify-content: flex-start;
+            overflow: hidden;
+        }
+
+        /* Header Bar */
+        .deck-header {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: clamp(12px, 2vh, 24px);
+            position: relative;
+            z-index: 20;
+            flex-shrink: 0;
+        }
+
+        .deck-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .deck-logo {
+            font-family: var(--font-display);
+            font-weight: 600;
+            font-size: clamp(1.1rem, 2vw, 1.6rem);
+            color: var(--espresso);
+            letter-spacing: 0.1em;
+            cursor: default;
+            user-select: none;
+            transition: color 0.3s var(--ease-smooth);
+        }
+
+        .deck-logo:active {
+            color: var(--camel);
+        }
+
+        .deck-back-btn {
+            font-family: var(--font-ui);
+            font-size: 0.8rem;
+            font-weight: 500;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--espresso-soft);
+            background: none;
+            border: 1.5px solid var(--camel);
+            padding: 8px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.4s var(--ease-smooth);
+        }
+
+        .deck-back-btn:hover {
+            background: var(--camel);
+            color: var(--cream);
+        }
+
+        .deck-curator-btn {
+            font-family: var(--font-ui);
+            font-size: 0.72rem;
+            font-weight: 500;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--espresso-soft);
+            background: rgba(255, 248, 240, 0.7);
+            border: 1px solid rgba(193, 154, 107, 0.5);
+            padding: 8px 16px;
+            border-radius: 999px;
+            cursor: pointer;
+            transition: all 0.35s var(--ease-smooth);
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+        }
+
+        .deck-curator-btn:hover {
+            border-color: var(--camel);
+            color: var(--espresso);
+        }
+
+        .deck-curator-btn.active {
+            background: rgba(193, 154, 107, 0.18);
+            border-color: var(--camel);
+            color: var(--camel-dark);
+            box-shadow: 0 6px 14px rgba(193, 154, 107, 0.2);
+        }
+
+        .group-tabs {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: clamp(10px, 1.8vh, 20px);
+            position: relative;
+            z-index: 20;
+            flex-wrap: wrap;
+            flex-shrink: 0;
+        }
+
+        .group-tab {
+            appearance: none;
+            border: none;
+            background: rgba(255, 253, 249, 0.55);
+            color: var(--espresso-soft);
+            font-family: var(--font-ui);
+            font-size: 0.72rem;
+            font-weight: 500;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            padding: 8px 14px;
+            border-radius: 999px;
+            border: 1px solid rgba(193, 154, 107, 0.22);
+            cursor: pointer;
+            transition: all 0.3s var(--ease-smooth);
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+        }
+
+        .group-tab:hover {
+            border-color: rgba(193, 154, 107, 0.5);
+            color: var(--espresso);
+        }
+
+        .group-tab.active {
+            background: rgba(193, 154, 107, 0.16);
+            border-color: var(--camel);
+            color: var(--camel-dark);
+        }
+
+        /* Card Grid — 6 columns x 3 rows */
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            gap: clamp(10px, 1.5vw, 20px);
+            width: 100%;
+            flex: 1;
+            min-height: 0;
+            position: relative;
+            z-index: 10;
+            transition: opacity 0.22s var(--ease-smooth), transform 0.22s var(--ease-smooth);
+        }
+
+        .card-grid.is-filtering {
+            opacity: 0.22;
+            transform: translateY(4px);
+        }
+
+        /* ═══════════════════════════════════════════
+           INDIVIDUAL CARD — 3D Flip Container
+           ═══════════════════════════════════════════ */
+        .card {
+            aspect-ratio: 105 / 148;
+            /* A6 */
+            perspective: 1200px;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .card-inner {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.9s cubic-bezier(0.4, 0.0, 0.2, 1);
+            border-radius: 12px;
+        }
+
+        .card.flipped .card-inner {
+            transform: rotateY(180deg);
+        }
+
+        .card-face {
+            position: absolute;
+            inset: 0;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        /* ─── CARD BACK ─── Textured heavy-stock paper */
+        .card-back {
+            background:
+                linear-gradient(160deg, var(--oatmeal) 0%, var(--camel-light) 40%, var(--camel) 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow:
+                0 2px 8px var(--shadow-soft),
+                0 8px 24px var(--shadow-medium),
+                inset 0 1px 0 rgba(255, 255, 255, 0.4),
+                inset 0 -1px 3px rgba(59, 42, 26, 0.08);
+        }
+
+        /* Fabric texture on card back */
+        .card-back::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='cb'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23cb)' opacity='0.06'/%3E%3C/svg%3E");
+            background-size: 150px 150px;
+            mix-blend-mode: multiply;
+            border-radius: 12px;
+        }
+
+        /* Border bevel */
+        .card-back::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 12px;
+            border: 1.5px solid rgba(255, 255, 255, 0.2);
+            box-shadow: inset 0 0 0 4px rgba(193, 154, 107, 0.15);
+        }
+
+        /* Embossed Monogram */
+        .card-monogram {
+            font-family: var(--font-display);
+            font-weight: 700;
+            font-size: clamp(1.8rem, 3.5vw, 2.8rem);
+            color: transparent;
+            -webkit-text-stroke: 1px rgba(59, 42, 26, 0.12);
+            text-shadow:
+                1px 1px 0 rgba(255, 255, 255, 0.15),
+                -1px -1px 0 rgba(59, 42, 26, 0.06);
+            letter-spacing: 0.1em;
+            z-index: 1;
+            user-select: none;
+        }
+
+        /* ─── CARD FRONT ─── Editorial polaroid */
+        .card-front {
+            transform: rotateY(180deg);
+            background: var(--cream);
+            display: flex;
+            flex-direction: column;
+            box-shadow:
+                0 2px 8px var(--shadow-soft),
+                0 8px 24px var(--shadow-medium),
+                inset 0 1px 0 rgba(255, 255, 255, 0.6);
+        }
+
+        .card-front::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 12px;
+            border: 1px solid rgba(193, 154, 107, 0.2);
+            pointer-events: none;
+        }
+
+        .card-image-area {
+            flex: 7;
+            position: relative;
+            overflow: hidden;
+            border-radius: 12px 12px 0 0;
+        }
+
+        .card-image-area img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        /* Soft inner shadow on image */
+        .card-image-area::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            box-shadow: inset 0 0 20px rgba(59, 42, 26, 0.12);
+            pointer-events: none;
+        }
+
+        .card-info-area {
+            flex: 3;
+            padding: clamp(6px, 1vw, 12px) clamp(8px, 1.2vw, 14px);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 2px;
+        }
+
+        .card-title {
+            font-family: var(--font-display);
+            font-weight: 600;
+            font-size: clamp(0.65rem, 1vw, 0.9rem);
+            color: var(--espresso);
+            letter-spacing: 0.03em;
+            line-height: 1.2;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .card-date {
+            font-family: var(--font-ui);
+            font-weight: 300;
+            font-size: clamp(0.5rem, 0.7vw, 0.7rem);
+            color: var(--camel);
+            letter-spacing: 0.08em;
+        }
+
+        /* ─── Glare overlay during flip ─── */
+        .card-glare {
+            position: absolute;
+            inset: 0;
+            border-radius: 12px;
+            background: linear-gradient(105deg,
+                    transparent 30%,
+                    rgba(255, 255, 255, 0.35) 45%,
+                    rgba(255, 255, 255, 0.05) 55%,
+                    transparent 70%);
+            opacity: 0;
+            z-index: 10;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        .card.flipping .card-glare {
+            animation: glareSwipe 0.9s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+        }
+
+        @keyframes glareSwipe {
+            0% {
+                opacity: 0;
+                transform: translateX(-100%);
+            }
+
+            20% {
+                opacity: 1;
+            }
+
+            80% {
+                opacity: 1;
+            }
+
+            100% {
+                opacity: 0;
+                transform: translateX(100%);
+            }
+        }
+
+        /* Card hover lift */
+        .card:hover .card-inner {
+            box-shadow:
+                0 8px 20px var(--shadow-medium),
+                0 16px 40px var(--shadow-deep);
+        }
+
+        .card:not(.flipped):hover .card-inner {
+            transform: translateY(-4px) rotateY(0deg);
+        }
+
+        /* Empty card slot */
+        .card.empty .card-inner {
+            cursor: default;
+        }
+
+        .card.empty .card-back {
+            background: var(--sand-warm);
+            opacity: 0.4;
+            box-shadow: none;
+        }
+
+        .card.empty .card-monogram {
+            opacity: 0.3;
+        }
+
+        .card-delete-btn {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            z-index: 12;
+            width: 24px;
+            height: 24px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 253, 249, 0.75);
+            background: rgba(59, 42, 26, 0.55);
+            color: var(--warm-white);
+            font-family: var(--font-ui);
+            font-size: 0.75rem;
+            line-height: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.28s var(--ease-smooth);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+        }
+
+        .card-delete-btn:hover {
+            background: rgba(132, 66, 66, 0.85);
+            border-color: rgba(255, 253, 249, 0.95);
+            transform: scale(1.06);
+        }
+
+        .card.deleting {
+            pointer-events: none;
+            opacity: 0;
+            transform: scale(0.92);
+            transition: opacity 0.28s var(--ease-smooth), transform 0.28s var(--ease-smooth);
+            animation: none;
+        }
+
+        .add-card {
+            border: none;
+            background: none;
+            padding: 0;
+            text-align: left;
+        }
+
+        .add-card .card-inner {
+            border: 1.5px dashed rgba(193, 154, 107, 0.55);
+            background: rgba(255, 253, 249, 0.38);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            gap: 8px;
+            color: var(--camel-dark);
+            transition: all 0.32s var(--ease-smooth);
+        }
+
+        .add-card .card-inner::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 12px;
+            pointer-events: none;
+            background: linear-gradient(145deg, rgba(255, 253, 249, 0.35), rgba(237, 229, 218, 0.25));
+        }
+
+        .add-card:hover .card-inner {
+            transform: translateY(-3px);
+            border-color: var(--camel);
+            background: rgba(255, 253, 249, 0.65);
+            box-shadow: 0 10px 25px rgba(59, 42, 26, 0.11);
+        }
+
+        .add-card-plus {
+            font-family: var(--font-display);
+            font-size: 1.9rem;
+            line-height: 1;
+            position: relative;
+            z-index: 1;
+        }
+
+        .add-card-label {
+            font-family: var(--font-ui);
+            font-size: 0.72rem;
+            font-weight: 500;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            position: relative;
+            z-index: 1;
+        }
+
+        .memory-panel {
+            position: absolute;
+            right: clamp(16px, 2vw, 28px);
+            bottom: clamp(16px, 2vh, 24px);
+            z-index: 25;
+            width: min(320px, 38vw);
+            border-radius: 14px;
+            border: 1px solid rgba(193, 154, 107, 0.3);
+            background: rgba(255, 253, 249, 0.6);
+            box-shadow: 0 12px 30px rgba(59, 42, 26, 0.12);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            overflow: hidden;
+        }
+
+        .memory-toggle {
+            width: 100%;
+            border: none;
+            background: rgba(255, 248, 240, 0.6);
+            color: var(--espresso);
+            font-family: var(--font-display);
+            font-size: 0.88rem;
+            letter-spacing: 0.08em;
+            padding: 10px 14px;
+            text-align: left;
+            cursor: pointer;
+        }
+
+        .memory-body {
+            max-height: 210px;
+            overflow: auto;
+            padding: 10px 12px 12px;
+            transition: max-height 0.3s var(--ease-smooth), opacity 0.3s var(--ease-smooth);
+        }
+
+        .memory-panel.collapsed .memory-body {
+            max-height: 0;
+            opacity: 0;
+            padding-top: 0;
+            padding-bottom: 0;
+        }
+
+        .memory-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .memory-item {
+            border: 1px solid rgba(193, 154, 107, 0.18);
+            background: rgba(255, 253, 249, 0.6);
+            border-radius: 8px;
+            padding: 7px 9px;
+        }
+
+        .memory-item-text {
+            font-family: var(--font-ui);
+            font-size: 0.72rem;
+            color: var(--espresso);
+            line-height: 1.45;
+        }
+
+        .memory-item-time {
+            font-family: var(--font-ui);
+            font-size: 0.62rem;
+            color: var(--camel);
+            margin-top: 4px;
+            letter-spacing: 0.04em;
+        }
+
+        .memory-empty {
+            font-family: var(--font-ui);
+            font-size: 0.72rem;
+            color: var(--espresso-soft);
+        }
+
+        /* Card entry animation */
+        .card {
+            opacity: 0;
+            animation: cardFadeIn 0.5s var(--ease-glide) forwards;
+        }
+
+        @keyframes cardFadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(15px) scale(0.95);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        /* ═══════════════════════════════════════════
+           ADMIN MODAL — Frosted Glass
+           ═══════════════════════════════════════════ */
+        .admin-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(59, 42, 26, 0.5);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            z-index: 2000;
+            display: flex;
+            align-items: stretch;
+            justify-content: flex-end;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.4s var(--ease-smooth);
+        }
+
+        .admin-backdrop.visible {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .admin-modal {
+            background: rgba(255, 253, 249, 0.85);
+            backdrop-filter: blur(20px) saturate(1.4);
+            -webkit-backdrop-filter: blur(20px) saturate(1.4);
+            border-radius: 24px 0 0 24px;
+            padding: clamp(20px, 3.2vw, 34px);
+            width: min(500px, 94vw);
+            height: 100%;
+            overflow: auto;
+            box-shadow:
+                0 8px 32px var(--shadow-medium),
+                0 24px 80px var(--shadow-deep),
+                inset 0 1px 0 rgba(255, 255, 255, 0.6);
+            border: 1px solid rgba(193, 154, 107, 0.2);
+            transform: translateX(28px);
+            transition: transform 0.45s var(--ease-glide), opacity 0.4s var(--ease-smooth);
+        }
+
+        .admin-backdrop.visible .admin-modal {
+            transform: translateX(0);
+        }
+
+        .admin-modal h2 {
+            font-family: var(--font-display);
+            font-weight: 600;
+            font-size: 1.4rem;
+            color: var(--espresso);
+            letter-spacing: 0.08em;
+            margin-bottom: 8px;
+        }
+
+        .admin-modal p {
+            font-family: var(--font-ui);
+            font-weight: 300;
+            font-size: 0.85rem;
+            color: var(--espresso-soft);
+            margin-bottom: 24px;
+            line-height: 1.5;
+        }
+
+        .admin-upload-zone {
+            border: 2px dashed var(--camel-light);
+            border-radius: 12px;
+            padding: clamp(18px, 2.6vw, 28px);
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s var(--ease-smooth);
+            background: rgba(245, 240, 234, 0.5);
+            position: relative;
+            margin-bottom: 14px;
+        }
+
+        .admin-upload-zone:hover {
+            border-color: var(--gold);
+            background: rgba(245, 240, 234, 0.8);
+        }
+
+        .admin-upload-zone.dragover {
+            border-color: var(--gold);
+            background: rgba(184, 134, 11, 0.08);
+            transform: scale(1.02);
+        }
+
+        .upload-icon {
+            font-size: 2.5rem;
+            margin-bottom: 8px;
+            opacity: 0.5;
+        }
+
+        .upload-label {
+            font-family: var(--font-ui);
+            font-weight: 400;
+            font-size: 0.9rem;
+            color: var(--espresso-soft);
+        }
+
+        .upload-sublabel {
+            font-family: var(--font-ui);
+            font-weight: 300;
+            font-size: 0.75rem;
+            color: var(--camel);
+            margin-top: 4px;
+        }
+
+        .upload-preview-wrap {
+            width: 100%;
+            border-radius: 12px;
+            overflow: hidden;
+            background: rgba(245, 240, 234, 0.45);
+            border: 1px solid rgba(193, 154, 107, 0.18);
+            margin-bottom: 14px;
+            display: none;
+        }
+
+        .upload-preview-wrap.visible {
+            display: block;
+        }
+
+        .upload-preview {
+            width: 100%;
+            aspect-ratio: 4 / 3;
+            object-fit: cover;
+            display: block;
+        }
+
+        .admin-field {
+            margin-bottom: 12px;
+        }
+
+        .admin-field label {
+            display: block;
+            font-family: var(--font-ui);
+            font-size: 0.72rem;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--camel-dark);
+            margin-bottom: 6px;
+        }
+
+        .admin-input {
+            width: 100%;
+            border: 1px solid rgba(193, 154, 107, 0.35);
+            border-radius: 10px;
+            padding: 10px 12px;
+            background: rgba(255, 253, 249, 0.82);
+            color: var(--espresso);
+            font-size: 0.9rem;
+            transition: border-color 0.3s var(--ease-smooth), box-shadow 0.3s var(--ease-smooth);
+        }
+
+        .admin-input.serif {
+            font-family: var(--font-display);
+            letter-spacing: 0.03em;
+        }
+
+        .admin-input:focus {
+            outline: none;
+            border-color: var(--camel);
+            box-shadow: 0 0 0 3px rgba(193, 154, 107, 0.16);
+        }
+
+        .admin-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+            margin-top: 24px;
+        }
+
+        .admin-btn {
+            font-family: var(--font-ui);
+            font-size: 0.8rem;
+            font-weight: 500;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            padding: 10px 28px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s var(--ease-smooth);
+            border: none;
+        }
+
+        .admin-btn.secondary {
+            background: transparent;
+            color: var(--espresso-soft);
+            border: 1.5px solid var(--camel-light);
+        }
+
+        .admin-btn.secondary:hover {
+            border-color: var(--camel);
+            color: var(--espresso);
+        }
+
+        .admin-btn.primary {
+            background: var(--camel);
+            color: var(--cream);
+        }
+
+        .admin-btn.primary:hover {
+            background: var(--camel-dark);
+        }
+
+        .admin-btn.danger {
+            background: transparent;
+            color: #B85C5C;
+            border: 1.5px solid #D4A0A0;
+        }
+
+        .admin-btn.danger:hover {
+            background: #B85C5C;
+            color: var(--cream);
+        }
+
+        .upload-status {
+            font-family: var(--font-ui);
+            font-weight: 400;
+            font-size: 0.8rem;
+            color: var(--gold);
+            margin-top: 12px;
+            min-height: 1.2em;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="app">
+
+        <!-- ═══════════════════════════════════════════
+             HOME SCENE
+             ═══════════════════════════════════════════ -->
+        <div id="home-scene" class="scene active">
+            <div class="texture-overlay"></div>
+            <div class="vignette"></div>
+
+            <!-- Ambient particles -->
+            <div id="particles"></div>
+
+            <!-- Title -->
+            <h1 class="brand-title">
+                Gift Exchange
+                <span>For Us ♡</span>
+            </h1>
+
+            <!-- Game Tiles -->
+            <div class="tiles-container">
+
+                <!-- Card Deck Tile -->
+                <div class="tile" data-target="card-deck-scene" role="button" tabindex="0">
+                    <div class="tile-icon">
+                        <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <rect x="8" y="6" width="40" height="52" rx="4" fill="var(--camel-light)"
+                                stroke="var(--camel-dark)" stroke-width="2" />
+                            <rect x="16" y="2" width="40" height="52" rx="4" fill="var(--sand)" stroke="var(--camel)"
+                                stroke-width="2" />
+                            <path d="M36 20 L30 30 L42 30 Z" fill="var(--gold)" opacity="0.8" />
+                            <path d="M36 22 L32 28 L40 28 Z" fill="var(--camel-dark)" opacity="0.3" />
+                            <circle cx="36" cy="38" r="3" fill="var(--camel)" opacity="0.5" />
+                            <line x1="28" y1="44" x2="44" y2="44" stroke="var(--camel)" stroke-width="1.5"
+                                stroke-linecap="round" opacity="0.4" />
+                        </svg>
+                    </div>
+                    <span class="tile-label">Card Deck</span>
+                </div>
+
+                <!-- Surprise Box Tile -->
+                <div class="tile" data-target="surprise-box-scene" role="button" tabindex="0">
+                    <div class="tile-icon">
+                        <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <rect x="8" y="24" width="48" height="34" rx="3" fill="var(--camel-light)"
+                                stroke="var(--camel-dark)" stroke-width="2" />
+                            <rect x="6" y="18" width="52" height="10" rx="3" fill="var(--sand)" stroke="var(--camel)"
+                                stroke-width="2" />
+                            <rect x="28" y="18" width="8" height="40" fill="var(--gold)" opacity="0.6" />
+                            <path d="M32 18 C32 18 22 8 18 10 C14 12 18 18 24 18" stroke="var(--camel-dark)"
+                                stroke-width="2" fill="none" stroke-linecap="round" />
+                            <path d="M32 18 C32 18 42 8 46 10 C50 12 46 18 40 18" stroke="var(--camel-dark)"
+                                stroke-width="2" fill="none" stroke-linecap="round" />
+                            <circle cx="32" cy="18" r="3" fill="var(--gold)" opacity="0.9" />
+                        </svg>
+                    </div>
+                    <span class="tile-label">Surprise Box</span>
+                </div>
+
+                <!-- Party Tile -->
+                <div class="tile" data-target="party-scene" role="button" tabindex="0">
+                    <div class="tile-icon">
+                        <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M20 56 L32 8 L44 56 Z" fill="var(--camel-light)" stroke="var(--camel-dark)"
+                                stroke-width="2" stroke-linejoin="round" />
+                            <ellipse cx="32" cy="56" rx="14" ry="3" fill="var(--camel)" opacity="0.3" />
+                            <circle cx="32" cy="8" r="4" fill="var(--gold)" opacity="0.9" />
+                            <!-- confetti -->
+                            <circle cx="18" cy="16" r="2" fill="var(--camel)" opacity="0.5" />
+                            <circle cx="46" cy="20" r="1.5" fill="var(--gold)" opacity="0.7" />
+                            <circle cx="14" cy="28" r="1.5" fill="var(--camel-dark)" opacity="0.4" />
+                            <circle cx="50" cy="14" r="2" fill="var(--camel-light)" opacity="0.6" />
+                            <rect x="42" y="28" width="4" height="2" rx="1" fill="var(--gold)" opacity="0.5"
+                                transform="rotate(30 44 29)" />
+                            <rect x="16" y="36" width="3" height="1.5" rx="0.75" fill="var(--camel)" opacity="0.4"
+                                transform="rotate(-20 17.5 36.75)" />
+                        </svg>
+                    </div>
+                    <span class="tile-label">Party</span>
+                </div>
+
+            </div>
+
+            <!-- Mascot Puppy -->
+            <div id="mascot">
+                <div class="mascot-pulse"></div>
+                <svg class="puppy-svg" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <!-- Body -->
+                    <g class="puppy-body">
+                        <!-- Torso -->
+                        <ellipse cx="60" cy="78" rx="28" ry="22" fill="var(--camel-light)" />
+                        <ellipse cx="60" cy="78" rx="28" ry="22" fill="url(#furGradient)" opacity="0.3" />
+
+                        <!-- Head -->
+                        <circle cx="60" cy="48" r="22" fill="var(--camel-light)" />
+                        <circle cx="60" cy="48" r="22" fill="url(#furGradient)" opacity="0.2" />
+
+                        <!-- Ears -->
+                        <ellipse cx="40" cy="34" rx="10" ry="14" fill="var(--camel)" transform="rotate(-15 40 34)" />
+                        <ellipse cx="42" cy="35" rx="6" ry="9" fill="var(--camel-light)" transform="rotate(-15 42 35)"
+                            opacity="0.6" />
+                        <ellipse cx="80" cy="34" rx="10" ry="14" fill="var(--camel)" transform="rotate(15 80 34)" />
+                        <ellipse cx="78" cy="35" rx="6" ry="9" fill="var(--camel-light)" transform="rotate(15 78 35)"
+                            opacity="0.6" />
+
+                        <!-- Face details -->
+                        <!-- Eyes -->
+                        <circle cx="52" cy="46" r="4" fill="var(--espresso)" />
+                        <circle cx="68" cy="46" r="4" fill="var(--espresso)" />
+                        <circle cx="53.5" cy="44.5" r="1.5" fill="white" opacity="0.8" />
+                        <circle cx="69.5" cy="44.5" r="1.5" fill="white" opacity="0.8" />
+
+                        <!-- Nose -->
+                        <ellipse cx="60" cy="54" rx="4" ry="3" fill="var(--espresso)" opacity="0.8" />
+
+                        <!-- Mouth -->
+                        <path d="M56 57 Q60 61 64 57" stroke="var(--espresso)" stroke-width="1.5" fill="none"
+                            stroke-linecap="round" opacity="0.5" />
+
+                        <!-- Cheek blush -->
+                        <circle cx="46" cy="52" r="4" fill="var(--camel)" opacity="0.25" />
+                        <circle cx="74" cy="52" r="4" fill="var(--camel)" opacity="0.25" />
+
+                        <!-- Paws -->
+                        <ellipse cx="42" cy="96" rx="10" ry="6" fill="var(--camel)" />
+                        <ellipse cx="78" cy="96" rx="10" ry="6" fill="var(--camel)" />
+                        <ellipse cx="42" cy="95" rx="6" ry="3.5" fill="var(--camel-light)" opacity="0.5" />
+                        <ellipse cx="78" cy="95" rx="6" ry="3.5" fill="var(--camel-light)" opacity="0.5" />
+
+                        <!-- Collar / ribbon -->
+                        <path d="M42 64 Q60 70 78 64" stroke="var(--gold)" stroke-width="3" fill="none"
+                            stroke-linecap="round" />
+                        <circle cx="60" cy="68" r="4" fill="var(--gold)" opacity="0.9" />
+                        <circle cx="60" cy="68" r="2" fill="var(--warm-white)" opacity="0.6" />
+
+                        <!-- Tail -->
+                        <path d="M88 75 Q96 60 92 50" stroke="var(--camel)" stroke-width="5" fill="none"
+                            stroke-linecap="round" />
+                    </g>
+
+                    <!-- Fur gradient definition -->
+                    <defs>
+                        <radialGradient id="furGradient" cx="50%" cy="30%" r="70%">
+                            <stop offset="0%" stop-color="var(--warm-white)" stop-opacity="0.4" />
+                            <stop offset="100%" stop-color="var(--camel)" stop-opacity="0.1" />
+                        </radialGradient>
+                    </defs>
+                </svg>
+            </div>
+        </div>
+
+        <!-- ═══════════════════════════════════════════
+             PLACEHOLDER SCENES
+             ═══════════════════════════════════════════ -->
+        <div id="card-deck-scene" class="scene">
+            <div class="texture-overlay"></div>
+            <div class="vignette"></div>
+
+            <!-- Header -->
+            <div class="deck-header">
+                <div class="deck-logo" id="deck-logo">Gift Exchange</div>
+                <div class="deck-actions">
+                    <button class="deck-curator-btn" id="curator-toggle-btn" type="button">Curator Mode Off</button>
+                    <button class="deck-back-btn" onclick="goHome()">← Return</button>
+                </div>
+            </div>
+
+            <!-- Group Tabs -->
+            <div class="group-tabs" id="group-tabs"></div>
+
+            <!-- Card Grid -->
+            <div class="card-grid" id="card-grid"></div>
+
+            <!-- Memory Journal -->
+            <aside class="memory-panel" id="memory-panel">
+                <button class="memory-toggle" id="memory-toggle-btn" type="button">回忆手账</button>
+                <div class="memory-body">
+                    <ul class="memory-list" id="memory-log"></ul>
+                </div>
+            </aside>
+        </div>
+
+        <!-- ═══════════════════════════════════════════
+             ADMIN MODAL
+             ═══════════════════════════════════════════ -->
+        <div class="admin-backdrop" id="admin-backdrop">
+            <div class="admin-modal">
+                <h2>Curator Atelier</h2>
+                <p>Curate one card at a time with polished editorial details. Assign each memory to its own group.
+                </p>
+
+                <div class="admin-upload-zone" id="upload-zone">
+                    <div class="upload-icon">✦</div>
+                    <div class="upload-label">Drop image here or click to browse</div>
+                    <div class="upload-sublabel">Accepts JPG, PNG, WebP • Single image</div>
+                    <input type="file" id="file-input" accept="image/*" style="display:none;">
+                </div>
+
+                <div class="upload-preview-wrap" id="upload-preview-wrap">
+                    <img src="" alt="Preview" class="upload-preview" id="upload-preview">
+                </div>
+
+                <div class="admin-field">
+                    <label for="item-title-input">Item Name / Title</label>
+                    <input class="admin-input serif" id="item-title-input" type="text"
+                        placeholder="e.g. Weekend Atelier Tote">
+                </div>
+
+                <div class="admin-field">
+                    <label for="item-group-input">Group / Category</label>
+                    <input class="admin-input" id="item-group-input" type="text" list="group-options"
+                        placeholder="e.g. ANNIVERSARY">
+                    <datalist id="group-options"></datalist>
+                </div>
+
+                <div class="upload-status" id="upload-status"></div>
+
+                <div class="admin-actions">
+                    <button class="admin-btn secondary" id="admin-close-btn">Close</button>
+                    <button class="admin-btn primary" id="save-item-btn">Save Item</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="surprise-box-scene" class="scene">
+            <div class="scene-placeholder">
+                Surprise Box
+                <button class="back-btn" onclick="goHome()">← Return</button>
+            </div>
+        </div>
+
+        <div id="party-scene" class="scene">
+            <div class="scene-placeholder">
+                Party
+                <button class="back-btn" onclick="goHome()">← Return</button>
+            </div>
+        </div>
+
+        <!-- Transition Overlay -->
+        <div id="transition-overlay"></div>
+    </div>
+
+    <script>
+        /* ═══════════════════════════════════════════
+           PARTICLES — Ambient floating motes
+           ═══════════════════════════════════════════ */
+        (function initParticles() {
+            const container = document.getElementById('particles');
+            const count = 15;
+            for (let i = 0; i < count; i++) {
+                const p = document.createElement('div');
+                p.className = 'particle';
+                p.style.left = Math.random() * 100 + '%';
+                p.style.bottom = -(Math.random() * 20) + '%';
+                p.style.animationDelay = (Math.random() * 8) + 's';
+                p.style.animationDuration = (6 + Math.random() * 6) + 's';
+                p.style.width = p.style.height = (2 + Math.random() * 3) + 'px';
+                container.appendChild(p);
+            }
+        })();
+
+        /* ═══════════════════════════════════════════
+           SCENE MANAGEMENT
+           ═══════════════════════════════════════════ */
+        const overlay = document.getElementById('transition-overlay');
+        const mascot = document.getElementById('mascot');
+        let isTransitioning = false;
+
+        function switchScene(targetId) {
+            if (isTransitioning) return;
+            isTransitioning = true;
+
+            overlay.classList.add('active');
+
+            setTimeout(() => {
+                document.querySelectorAll('.scene').forEach(s => s.classList.remove('active'));
+                const target = document.getElementById(targetId);
+                target.classList.add('active');
+
+                // If entering card deck, render cards
+                if (targetId === 'card-deck-scene') {
+                    renderCards();
+                }
+
+                setTimeout(() => {
+                    overlay.classList.remove('active');
+                    isTransitioning = false;
+                }, 200);
+            }, 800);
+        }
+
+        function goHome() {
+            switchScene('home-scene');
+        }
+
+        /* ═══════════════════════════════════════════
+           TILE CLICK — Mascot glide + transition
+           ═══════════════════════════════════════════ */
+        document.querySelectorAll('.tile').forEach(tile => {
+            tile.addEventListener('click', function () {
+                if (isTransitioning) return;
+                const targetId = this.dataset.target;
+
+                const tileRect = this.getBoundingClientRect();
+                const mascotEl = document.getElementById('mascot');
+                const mascotRect = mascotEl.getBoundingClientRect();
+
+                const dx = (tileRect.left + tileRect.width / 2) - (mascotRect.left + mascotRect.width / 2);
+                const dy = (tileRect.top + tileRect.height / 2) - (mascotRect.top + mascotRect.height / 2);
+
+                mascotEl.animate([
+                    { transform: `translateX(-50%) translate(0, 0) scale(1)`, opacity: 1 },
+                    { transform: `translateX(-50%) translate(${dx}px, ${dy}px) scale(0.6)`, opacity: 0.4 }
+                ], {
+                    duration: 700,
+                    easing: 'cubic-bezier(0.22, 0.61, 0.36, 1)',
+                    fill: 'forwards'
+                });
+
+                this.style.animation = 'none';
+                this.style.transform = 'translateY(-14px) scale(1.06)';
+                this.style.boxShadow = `
+                    0 8px 16px var(--shadow-medium),
+                    0 20px 60px var(--shadow-deep),
+                    0 0 60px var(--gold-glow-strong),
+                    0 0 120px var(--gold-glow)
+                `;
+
+                setTimeout(() => {
+                    switchScene(targetId);
+                    setTimeout(() => {
+                        mascotEl.getAnimations().forEach(a => a.cancel());
+                        this.style.animation = '';
+                        this.style.transform = '';
+                        this.style.boxShadow = '';
+                    }, 1200);
+                }, 400);
+            });
+
+            tile.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    this.click();
+                }
+            });
+        });
+
+        /* ═══════════════════════════════════════════
+           MASCOT IDLE INTERACTION
+           ═══════════════════════════════════════════ */
+        mascot.addEventListener('click', function () {
+            if (isTransitioning) return;
+            this.animate([
+                { transform: 'translateX(-50%) translateY(0)' },
+                { transform: 'translateX(-50%) translateY(-15px)' },
+                { transform: 'translateX(-50%) translateY(0)' }
+            ], {
+                duration: 500,
+                easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)'
+            });
+        });
+
+        /* ═══════════════════════════════════════════
+           CARD DATA MANAGEMENT
+           ═══════════════════════════════════════════ */
+        const STORAGE_KEY = 'giftExchange_cards';
+        const MEMORY_STORAGE_KEY = 'giftExchange_memory_logs';
+        const TOTAL_SLOTS = 18; // 3 rows × 6 cols
+        const DEFAULT_GROUPS = ['ANNIVERSARY', 'DAILY SURPRISES', 'APOLOGY'];
+
+        function normalizeGroupName(groupName) {
+            const normalized = String(groupName || '').trim().replace(/\s+/g, ' ');
+            return normalized ? normalized.toUpperCase() : '';
+        }
+
+        function normalizeCard(rawCard, fallbackIndex = 0) {
+            const image = typeof rawCard?.image === 'string' ? rawCard.image : '';
+            const title = String(rawCard?.title || `Gift Item ${fallbackIndex + 1}`).trim() || `Gift Item ${fallbackIndex + 1}`;
+            const status = rawCard?.status === 'unlocked' ? 'unlocked' : 'locked';
+            const date = String(rawCard?.date || '').trim();
+            const group = normalizeGroupName(rawCard?.group) || DEFAULT_GROUPS[1];
+
+            return {
+                id: rawCard?.id || `${Date.now()}_${fallbackIndex}`,
+                image,
+                title,
+                status,
+                date,
+                group
+            };
+        }
+
+        function loadCards() {
+            try {
+                const data = localStorage.getItem(STORAGE_KEY);
+                const parsed = data ? JSON.parse(data) : [];
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (e) {
+                console.warn('Failed to load cards:', e);
+                return [];
+            }
+        }
+
+        function saveCards(cards) {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(cards));
+            } catch (e) {
+                console.warn('Failed to save cards:', e);
+            }
+        }
+
+        function loadMemoryLogs() {
+            try {
+                const data = localStorage.getItem(MEMORY_STORAGE_KEY);
+                const parsed = data ? JSON.parse(data) : [];
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (e) {
+                console.warn('Failed to load memory logs:', e);
+                return [];
+            }
+        }
+
+        function saveMemoryLogs(logs) {
+            try {
+                localStorage.setItem(MEMORY_STORAGE_KEY, JSON.stringify(logs));
+            } catch (e) {
+                console.warn('Failed to save memory logs:', e);
+            }
+        }
+
+        let cardData = loadCards().map((card, idx) => normalizeCard(card, idx));
+        saveCards(cardData);
+        let memoryLogs = loadMemoryLogs();
+        let activeGroup = 'ALL';
+        let isCuratorMode = false;
+        let pendingUploadImage = '';
+
+        function escapeHTML(value) {
+            return String(value || '').replace(/[&<>"']/g, (match) => {
+                const map = {
+                    '&': '&amp;',
+                    '<': '&lt;',
+                    '>': '&gt;',
+                    '"': '&quot;',
+                    "'": '&#39;'
+                };
+                return map[match];
+            });
+        }
+
+        function formatMemoryTime(iso) {
+            const date = new Date(iso);
+            if (Number.isNaN(date.getTime())) return '';
+            return date.toLocaleString('zh-CN', {
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        }
+
+        function appendMemory(text) {
+            memoryLogs.unshift({
+                id: `${Date.now()}_${Math.random().toString(16).slice(2, 8)}`,
+                text,
+                time: new Date().toISOString()
+            });
+            memoryLogs = memoryLogs.slice(0, 30);
+            saveMemoryLogs(memoryLogs);
+            renderMemoryLogs();
+        }
+
+        function renderMemoryLogs() {
+            const memoryLogEl = document.getElementById('memory-log');
+            if (!memoryLogEl) return;
+
+            if (!memoryLogs.length) {
+                memoryLogEl.innerHTML = `<li class="memory-empty">还没有新的记录，翻开第一张卡开始吧。</li>`;
+                return;
+            }
+
+            memoryLogEl.innerHTML = memoryLogs.map(log => `
+                <li class="memory-item">
+                    <div class="memory-item-text">${escapeHTML(log.text)}</div>
+                    <div class="memory-item-time">${escapeHTML(formatMemoryTime(log.time))}</div>
+                </li>
+            `).join('');
+        }
+
+        function getAvailableGroups() {
+            const dynamicGroups = Array.from(new Set(
+                cardData.map(card => normalizeGroupName(card.group)).filter(Boolean)
+            ));
+            const groupList = ['ALL', ...DEFAULT_GROUPS];
+            dynamicGroups.forEach(group => {
+                if (!groupList.includes(group)) {
+                    groupList.push(group);
+                }
+            });
+            return groupList;
+        }
+
+        function renderGroupTabs() {
+            const groupTabs = document.getElementById('group-tabs');
+            if (!groupTabs) return;
+
+            const groups = getAvailableGroups();
+            if (!groups.includes(activeGroup)) {
+                activeGroup = 'ALL';
+            }
+
+            groupTabs.innerHTML = '';
+            groups.forEach(group => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = `group-tab ${group === activeGroup ? 'active' : ''}`;
+                button.textContent = group;
+                button.addEventListener('click', () => switchGroup(group));
+                groupTabs.appendChild(button);
+            });
+
+            updateGroupOptions(groups.filter(group => group !== 'ALL'));
+        }
+
+        function updateGroupOptions(groups) {
+            const optionsContainer = document.getElementById('group-options');
+            if (!optionsContainer) return;
+
+            optionsContainer.innerHTML = '';
+            groups.forEach(group => {
+                const option = document.createElement('option');
+                option.value = group;
+                optionsContainer.appendChild(option);
+            });
+        }
+
+        function switchGroup(nextGroup) {
+            const normalized = normalizeGroupName(nextGroup) || 'ALL';
+            if (activeGroup === normalized) return;
+
+            activeGroup = normalized;
+            const grid = document.getElementById('card-grid');
+            if (!grid) {
+                renderCards();
+                return;
+            }
+
+            grid.classList.add('is-filtering');
+            setTimeout(() => {
+                renderCards(true);
+                requestAnimationFrame(() => grid.classList.remove('is-filtering'));
+            }, 170);
+            appendMemory(`切换分组：${normalized}`);
+        }
+
+        function updateCuratorToggle() {
+            const curatorToggleBtn = document.getElementById('curator-toggle-btn');
+            if (!curatorToggleBtn) return;
+
+            curatorToggleBtn.textContent = isCuratorMode ? 'Curator Mode On' : 'Curator Mode Off';
+            curatorToggleBtn.classList.toggle('active', isCuratorMode);
+        }
+
+        /* ═══════════════════════════════════════════
+           RENDER CARD GRID
+           ═══════════════════════════════════════════ */
+        function renderCards(skipTransition = false) {
+            const grid = document.getElementById('card-grid');
+            if (!grid) return;
+
+            if (!skipTransition) {
+                grid.classList.remove('is-filtering');
+            }
+
+            grid.innerHTML = '';
+            renderGroupTabs();
+            updateCuratorToggle();
+
+            const visibleCards = cardData
+                .map((card, idx) => ({ card, idx }))
+                .filter(({ card }) => activeGroup === 'ALL' || normalizeGroupName(card.group) === activeGroup);
+
+            const displayCards = visibleCards.slice(0, TOTAL_SLOTS);
+
+            displayCards.forEach(({ card, idx }, order) => {
+                const cardEl = createCardElement(card, idx, order);
+                grid.appendChild(cardEl);
+            });
+
+            if (isCuratorMode) {
+                const addCardEl = createAddCardElement(displayCards.length);
+                grid.appendChild(addCardEl);
+            }
+
+            const shouldFillEmptySlots = activeGroup === 'ALL';
+            const emptyCount = shouldFillEmptySlots
+                ? Math.max(0, TOTAL_SLOTS - displayCards.length - (isCuratorMode ? 1 : 0))
+                : 0;
+            for (let i = 0; i < emptyCount; i++) {
+                const emptyCard = createEmptyCardElement(displayCards.length + i);
+                grid.appendChild(emptyCard);
+            }
+
+            renderMemoryLogs();
+        }
+
+        function createCardElement(card, index, order) {
+            const cardEl = document.createElement('div');
+            cardEl.className = 'card';
+            cardEl.style.animationDelay = `${order * 0.04}s`;
+            cardEl.dataset.index = String(index);
+
+            const deleteButton = isCuratorMode
+                ? `<button class="card-delete-btn" type="button" aria-label="Delete card" title="Delete">X</button>`
+                : '';
+            const metaText = card.date ? `${card.group} · ${card.date}` : card.group;
+
+            if (card.status === 'locked') {
+                cardEl.innerHTML = `
+                    ${deleteButton}
+                    <div class="card-inner">
+                        <div class="card-glare"></div>
+                        <div class="card-face card-back">
+                            <span class="card-monogram">GE</span>
+                        </div>
+                        <div class="card-face card-front">
+                            <div class="card-image-area">
+                                <img src="${card.image}" alt="${escapeHTML(card.title)}" loading="lazy">
+                            </div>
+                            <div class="card-info-area">
+                                <div class="card-title">${escapeHTML(card.title)}</div>
+                                <div class="card-date">${escapeHTML(metaText)}</div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                cardEl.addEventListener('click', () => flipCard(cardEl, index));
+            } else {
+                cardEl.classList.add('flipped');
+                cardEl.innerHTML = `
+                    ${deleteButton}
+                    <div class="card-inner">
+                        <div class="card-face card-back">
+                            <span class="card-monogram">GE</span>
+                        </div>
+                        <div class="card-face card-front">
+                            <div class="card-image-area">
+                                <img src="${card.image}" alt="${escapeHTML(card.title)}" loading="lazy">
+                            </div>
+                            <div class="card-info-area">
+                                <div class="card-title">${escapeHTML(card.title)}</div>
+                                <div class="card-date">${escapeHTML(metaText)}</div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            const deleteBtn = cardEl.querySelector('.card-delete-btn');
+            if (deleteBtn) {
+                deleteBtn.addEventListener('click', (event) => {
+                    event.stopPropagation();
+                    deleteCard(index, cardEl);
+                });
+            }
+
+            return cardEl;
+        }
+
+        function createEmptyCardElement(order) {
+            const cardEl = document.createElement('div');
+            cardEl.className = 'card empty';
+            cardEl.style.animationDelay = `${order * 0.04}s`;
+            cardEl.innerHTML = `
+                <div class="card-inner">
+                    <div class="card-face card-back">
+                        <span class="card-monogram">GE</span>
+                    </div>
+                    <div class="card-face card-front"></div>
+                </div>
+            `;
+            return cardEl;
+        }
+
+        function createAddCardElement(order) {
+            const addCard = document.createElement('button');
+            addCard.type = 'button';
+            addCard.className = 'card add-card';
+            addCard.style.animationDelay = `${order * 0.04}s`;
+            addCard.innerHTML = `
+                <div class="card-inner">
+                    <span class="add-card-plus">+</span>
+                    <span class="add-card-label">Add New Item</span>
+                </div>
+            `;
+            addCard.addEventListener('click', openAdmin);
+            return addCard;
+        }
+
+        function deleteCard(index, cardEl) {
+            if (!isCuratorMode) return;
+            if (!cardData[index]) return;
+
+            const removedTitle = cardData[index].title;
+            if (cardEl) {
+                cardEl.classList.add('deleting');
+            }
+
+            setTimeout(() => {
+                cardData.splice(index, 1);
+                saveCards(cardData);
+                renderCards();
+                appendMemory(`删除卡片：${removedTitle}`);
+            }, 280);
+        }
+
+        /* ═══════════════════════════════════════════
+           3D FLIP — With glare effect
+           ═══════════════════════════════════════════ */
+        function flipCard(cardEl, index) {
+            if (cardEl.classList.contains('flipped') || cardEl.classList.contains('flipping')) return;
+            if (!cardData[index]) return;
+
+            // Trigger glare + flip
+            cardEl.classList.add('flipping');
+            cardEl.classList.add('flipped');
+
+            // Update data
+            cardData[index].status = 'unlocked';
+            const now = new Date();
+            cardData[index].date = `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, '0')}.${String(now.getDate()).padStart(2, '0')}`;
+            saveCards(cardData);
+
+            // Update the date text on the card
+            const dateEl = cardEl.querySelector('.card-date');
+            if (dateEl) {
+                dateEl.textContent = `${cardData[index].group} · ${cardData[index].date}`;
+            }
+            appendMemory(`翻开卡片：${cardData[index].title}`);
+
+            // Remove flipping class after animation
+            setTimeout(() => {
+                cardEl.classList.remove('flipping');
+            }, 1000);
+        }
+
+        /* ═══════════════════════════════════════════
+           CURATOR PANEL — Toggle + Drawer + Upload
+           ═══════════════════════════════════════════ */
+        let adminClickCount = 0;
+        let adminClickTimer = null;
+        const deckLogo = document.getElementById('deck-logo');
+        const curatorToggleBtn = document.getElementById('curator-toggle-btn');
+        const adminBackdrop = document.getElementById('admin-backdrop');
+        const uploadZone = document.getElementById('upload-zone');
+        const fileInput = document.getElementById('file-input');
+        const uploadStatus = document.getElementById('upload-status');
+        const uploadPreviewWrap = document.getElementById('upload-preview-wrap');
+        const uploadPreview = document.getElementById('upload-preview');
+        const titleInput = document.getElementById('item-title-input');
+        const groupInput = document.getElementById('item-group-input');
+        const saveItemBtn = document.getElementById('save-item-btn');
+        const memoryPanel = document.getElementById('memory-panel');
+        const memoryToggleBtn = document.getElementById('memory-toggle-btn');
+
+        deckLogo.addEventListener('click', () => {
+            adminClickCount++;
+            clearTimeout(adminClickTimer);
+
+            if (adminClickCount >= 5) {
+                adminClickCount = 0;
+                toggleCuratorMode();
+            } else {
+                adminClickTimer = setTimeout(() => {
+                    adminClickCount = 0;
+                }, 1500);
+            }
+        });
+
+        function toggleCuratorMode(forceState) {
+            const nextState = typeof forceState === 'boolean' ? forceState : !isCuratorMode;
+            if (nextState === isCuratorMode) return;
+
+            isCuratorMode = nextState;
+            if (!isCuratorMode) {
+                closeAdmin();
+            }
+            renderCards();
+            appendMemory(isCuratorMode ? '开启 Curator Mode' : '关闭 Curator Mode');
+        }
+
+        curatorToggleBtn.addEventListener('click', () => toggleCuratorMode());
+
+        function openAdmin() {
+            if (!isCuratorMode) return;
+            adminBackdrop.classList.add('visible');
+            resetCuratorForm();
+            groupInput.value = activeGroup !== 'ALL' ? activeGroup : DEFAULT_GROUPS[0];
+        }
+
+        function closeAdmin() {
+            adminBackdrop.classList.remove('visible');
+        }
+
+        function resetCuratorForm() {
+            pendingUploadImage = '';
+            uploadStatus.textContent = '';
+            titleInput.value = '';
+            groupInput.value = activeGroup !== 'ALL' ? activeGroup : DEFAULT_GROUPS[0];
+            uploadPreview.src = '';
+            uploadPreviewWrap.classList.remove('visible');
+            fileInput.value = '';
+        }
+
+        function processSingleImage(file) {
+            if (!file || !file.type || !file.type.startsWith('image/')) {
+                uploadStatus.textContent = 'Please choose a valid image file.';
+                return;
+            }
+
+            uploadStatus.textContent = 'Processing image...';
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                pendingUploadImage = event.target.result;
+                uploadPreview.src = pendingUploadImage;
+                uploadPreviewWrap.classList.add('visible');
+                uploadStatus.textContent = 'Image ready for curation.';
+
+                if (!titleInput.value.trim()) {
+                    titleInput.value = file.name.replace(/\.[^.]+$/, '');
+                }
+            };
+            reader.onerror = () => {
+                uploadStatus.textContent = 'Failed to read image.';
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // Close button
+        document.getElementById('admin-close-btn').addEventListener('click', closeAdmin);
+
+        // Click backdrop to close
+        adminBackdrop.addEventListener('click', (e) => {
+            if (e.target === adminBackdrop) closeAdmin();
+        });
+
+        uploadZone.addEventListener('click', () => fileInput.click());
+
+        uploadZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadZone.classList.add('dragover');
+        });
+        uploadZone.addEventListener('dragleave', () => {
+            uploadZone.classList.remove('dragover');
+        });
+        uploadZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadZone.classList.remove('dragover');
+            const file = e.dataTransfer.files && e.dataTransfer.files[0];
+            if (file) processSingleImage(file);
+        });
+
+        fileInput.addEventListener('change', () => {
+            const file = fileInput.files && fileInput.files[0];
+            if (file) processSingleImage(file);
+            fileInput.value = '';
+        });
+
+        saveItemBtn.addEventListener('click', () => {
+            const title = titleInput.value.trim();
+            const group = normalizeGroupName(groupInput.value);
+
+            if (!pendingUploadImage) {
+                uploadStatus.textContent = 'Please upload one image first.';
+                return;
+            }
+            if (!title) {
+                uploadStatus.textContent = 'Please fill in Item Name / Title.';
+                return;
+            }
+            if (!group || group === 'ALL') {
+                uploadStatus.textContent = 'Please assign a valid group/category.';
+                return;
+            }
+
+            const newCard = normalizeCard({
+                id: `${Date.now()}_${Math.random().toString(16).slice(2, 6)}`,
+                image: pendingUploadImage,
+                title,
+                group,
+                status: 'locked',
+                date: ''
+            }, cardData.length);
+
+            cardData.push(newCard);
+            saveCards(cardData);
+
+            if (activeGroup !== 'ALL' && activeGroup !== newCard.group) {
+                activeGroup = newCard.group;
+            }
+
+            closeAdmin();
+            renderCards();
+            appendMemory(`新增卡片：${newCard.title}（${newCard.group}）`);
+        });
+
+        memoryToggleBtn.addEventListener('click', () => {
+            memoryPanel.classList.toggle('collapsed');
+        });
+
+        renderCards();
+    </script>
+</body>
+
+</html>
